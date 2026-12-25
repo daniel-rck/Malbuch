@@ -30,6 +30,7 @@ describe("rewards storage", () => {
     });
     await saveOps({ id: "zug", labelsKey: "k", ops: [], updatedAt: day + 86_400_000 });
     const p = await loadProgress();
+    if (!p) throw new Error("no progress");
     expect(p.days).toEqual(["2026-10-20"]);
     expect(p.pages.fisch).toMatchObject({ group: "klein", fill: true, erase: true, best: 0 });
     // An empty log is no painting day.

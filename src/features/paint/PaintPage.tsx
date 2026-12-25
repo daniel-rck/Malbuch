@@ -3,7 +3,7 @@ import { loadSeasons, type Page, pageById } from "../../pages/manifest.ts";
 import { Celebration } from "../rewards/components/Celebration.tsx";
 import { StickerBook } from "../rewards/components/StickerBook.tsx";
 import { loadProgress } from "../rewards/db.ts";
-import { dayOf } from "../rewards/engine/progress.ts";
+import { dayOf, emptyProgress } from "../rewards/engine/progress.ts";
 import { activeSeasons, type SeasonId, seasonKey } from "../rewards/engine/seasons.ts";
 import { isAvailable, unlockLevel } from "../rewards/engine/unlock.ts";
 import { primeSound } from "../rewards/sound.ts";
@@ -75,6 +75,7 @@ export function PaintPage() {
   const [state, dispatch] = useReducer(paintReducer, undefined, initialState);
   const [rewards, dispatchRewards] = useReducer(rewardsReducer, undefined, initialRewards);
   const [restored, setRestored] = useState(false);
+  const [progressRead, setProgressRead] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const thumbs = useThumbUrls();
   const level = unlockLevel(rewards.progress.days);
@@ -83,8 +84,12 @@ export function PaintPage() {
   useEffect(() => {
     let cancelled = false;
     void Promise.all([loadSettings(), loadProgress(), seasonsToday()]).then(
-      ([settings, progress, seasons]) => {
+      ([settings, stored, seasons]) => {
         if (cancelled) return;
+        // Unreadable progress is not empty progress: play on without it, but store
+        // nothing over it, so the stickers are back on the next start.
+        setProgressRead(stored !== null);
+        const progress = stored ?? emptyProgress();
         dispatchRewards({ type: "loaded", progress });
         applySeasons(seasons, dispatch, dispatchRewards);
         if (settings) {
@@ -126,7 +131,7 @@ export function PaintPage() {
     return () => clearTimeout(timer);
   }, [restored, state.tool, state.color, state.size, state.pageId, state.mixes]);
 
-  useSaveRewards(rewards.progress, restored);
+  useSaveRewards(rewards.progress, restored && progressRead);
   useTrackRewards(session, dispatchRewards);
   useEffect(primeSound, []);
 
