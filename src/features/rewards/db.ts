@@ -11,8 +11,9 @@ import { award } from "./engine/stickers.ts";
  * it is filled from the pictures already painted — which pages, colours and
  * tools, and the day each was last painted on. How finished a picture is
  * needs its regions, so that follows when the page is next opened.
+ * `null` when it could not be read: the caller must not store anything over it.
  */
-export async function loadProgress(): Promise<Progress> {
+export async function loadProgress(): Promise<Progress | null> {
   try {
     const db = await getDB();
     const stored = await db.get("progress", "progress");
@@ -23,7 +24,7 @@ export async function loadProgress(): Promise<Progress> {
     return fromOps(await db.getAll("ops"));
   } catch (error) {
     console.warn("Malbuch: could not read the progress", error);
-    return emptyProgress();
+    return null;
   }
 }
 
