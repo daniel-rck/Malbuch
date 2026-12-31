@@ -82,7 +82,9 @@ export function useMixDrag(onMix: (from: string, onto: string) => void) {
     [MIX_ATTR]: color,
     onPointerDown: (e: PointerEvent<HTMLElement>) => {
       // One blob at a time, the main button only.
-      if (press.current || e.button !== 0) return;
+      if (e.button !== 0) return;
+      if (press.current?.pointerId === e.pointerId) reset();
+      if (press.current) return;
       dropped.current = false;
       const p: Press = {
         pointerId: e.pointerId,
@@ -100,6 +102,12 @@ export function useMixDrag(onMix: (from: string, onto: string) => void) {
     onPointerMove: (e: PointerEvent<HTMLElement>) => {
       const p = press.current;
       if (!p || p.pointerId !== e.pointerId) return;
+      // A mouse is not captured before the lift: released beside the blob, its
+      // up never got here, and it now only passes over.
+      if (p.mouse && e.buttons === 0) {
+        reset();
+        return;
+      }
       if (!p.lifted) {
         const moved = Math.hypot(e.clientX - p.x0, e.clientY - p.y0);
         if (p.mouse && moved > MOUSE_SLOP) lift(p, e.clientX, e.clientY);
