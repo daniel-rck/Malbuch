@@ -96,4 +96,18 @@ describe("Tray", () => {
       vi.useRealTimers();
     }
   });
+
+  it("forgets a mouse press that was released beside the blob", () => {
+    const { dispatch } = renderWithPaint(<Tray />, "drache");
+    const blue = screen.getByRole("button", { name: "Blau" });
+    const mouse = { pointerId: 1, pointerType: "mouse", button: 0, clientX: 10, clientY: 10 };
+    // Pressed at the blob's edge: the release lands on the tray, not on the blob.
+    fireEvent.pointerDown(blue, { ...mouse, buttons: 1 });
+    fireEvent.pointerUp(document.body, { ...mouse, clientX: 7 });
+    // Later the mouse passes over the blob with no button held.
+    fireEvent.pointerMove(blue, { ...mouse, clientX: 30, buttons: 0 });
+    expect(blue.className).not.toContain("opacity-40");
+    fireEvent.click(blue);
+    expect(dispatch.mock.calls.map(([a]) => a)).toEqual([{ type: "color", color: "#1E88E5" }]);
+  });
 });
